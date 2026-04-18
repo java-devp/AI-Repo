@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: AI-prompt
+
+  # Redis Configuration
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+      # password: yourpassword  # Uncomment if Redis has password
+
+# API Keys
+api:
+  key: AIzaSyDbpgOA93alp9SfgM6sUzpJN_d1QpzZfuQ
+
+deepseek:
+  api:
+    key: sk-895d274cf55c4d8487a39133f80d4e22
+
+# Caching Configuration
+cache:
+  enabled: true
+  ttl-hours: 1
+  max-temperature: 0.3
+
+# Rate Limiting Configuration
+rate-limit:
+  requests-per-minute: 10
+  burst-capacity: 20
+
+# Logging
+logging:
+  level:
+    com.ai.prompt: DEBUG
