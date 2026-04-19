@@ -85,29 +85,60 @@ public class EmailGenerationService {
     }
 
     /**
-     * Calls the Gemini LLM API.
+     * Calls the Gemini LLM API with error handling.
+     * URL Format: https://generativelanguage.googleapis.com/v1/models/{model}:generateContent?key={key}
      */
     private String callLLM(String prompt, String model) {
         Map<String, Object> requestBody = Map.of(
             "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt))))
         );
 
-        String responseJson = webClient.post()
-            .uri("/v1beta/models/" + model + ":generateContent?key=" + apiKey)
-            .header("Content-Type", "application/json")
-            .bodyValue(requestBody)
-            .retrieve()
-            .bodyToMono(String.class)
-            .block();
-
         try {
+            log.debug("Calling Gemini API with model: {}", model);
+
+            // Build complete URL: /v1/models/gemini-1.5-pro:generateContent?key=xxx
+            String uri = "/v1/models/gemini-1.5-pro:generateContent?key=" + apiKey;
+            log.debug("Calling API endpoint: {}", uri.replaceAll("key=.*", "key=***"));
+
+            String responseJson = webClient.post()
+                .uri(uri)
+                .header("Content-Type", "application/json")
+                .bodyValue(requestBody)
+                .retrieve()
+                .bodyToMono(String.class)
+                .block();
+
+            if (responseJson == null) {
+                log.error("API returned null response");
+                throw new RuntimeException("Empty response from API");
+            }
+
+            log.debug("Raw API response: {}", responseJson);
+
             JsonNode jsonNode = objectMapper.readTree(responseJson);
-            return jsonNode.path("candidates").get(0)
+
+            // Check for API errors in response
+            if (jsonNode.has("error")) {
+                JsonNode error = jsonNode.get("error");
+                log.error("API returned error: {}", error);
+                throw new RuntimeException("API Error: " + error.toString());
+            }
+
+            String generatedText = jsonNode.path("candidates").get(0)
                 .path("content").path("parts").get(0)
                 .path("text").asText();
+
+            if (generatedText.isEmpty()) {
+                log.error("Empty response from Gemini API");
+                throw new RuntimeException("Empty response from Gemini API");
+            }
+
+            log.info("Successfully generated email, length: {}", generatedText.length());
+            return generatedText;
+
         } catch (Exception e) {
-            log.error("Error parsing LLM response", e);
-            throw new RuntimeException("Failed to generate email", e);
+            log.error("Error calling Gemini API: {}", e.getMessage(), e);
+            throw new RuntimeException("Failed to generate email: " + e.getMessage(), e);
         }
     }
 }

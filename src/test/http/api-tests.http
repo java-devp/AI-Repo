@@ -1,0 +1,190 @@
+### AI-Prompt API Testing File
+### Base URL: http://localhost:8080
+
+### ============================================
+### 1. GENERATE EMAIL ENDPOINT
+### ============================================
+
+### Test 1: Generate Professional Email (Cache MISS - First Request)
+POST http://localhost:8080/api/ai/generate-email
+Content-Type: application/json
+
+{
+  "recipient": "boss@company.com",
+  "subject": "Q1 Performance Report",
+  "context": "Sales increased by 25% this quarter",
+  "tone": "professional",
+  "temperature": 0.1,
+  "model": "gemini-1.5-flash"
+}
+
+### ============================================
+
+### Test 2: Generate Same Email (Cache HIT - Second Request - Should be ~4ms)
+POST http://localhost:8080/api/ai/generate-email
+Content-Type: application/json
+
+{
+  "recipient": "boss@company.com",
+  "subject": "Q1 Performance Report",
+  "context": "Sales increased by 25% this quarter",
+  "tone": "professional",
+  "temperature": 0.1,
+  "model": "gemini-1.5-flash"
+}
+
+### ============================================
+
+### Test 3: Generate Different Email (Cache MISS - Different parameters)
+POST http://localhost:8080/api/ai/generate-email
+Content-Type: application/json
+
+{
+  "recipient": "client@external.com",
+  "subject": "Project Proposal",
+  "context": "New engagement opportunity",
+  "tone": "formal",
+  "temperature": 0.1,
+  "model": "gemini-1.5-flash"
+}
+
+### ============================================
+
+### Test 4: Generate Email with High Temperature (Won't be cached - temp > 0.3)
+POST http://localhost:8080/api/ai/generate-email
+Content-Type: application/json
+
+{
+  "recipient": "team@company.com",
+  "subject": "Creative Ideas",
+  "context": "Brainstorm session feedback",
+  "tone": "casual",
+  "temperature": 0.7,
+  "model": "gemini-1.5-flash"
+}
+
+### ============================================
+
+### Test 5: Generate Email with Very Low Temperature (Most Deterministic)
+POST http://localhost:8080/api/ai/generate-email
+Content-Type: application/json
+
+{
+  "recipient": "partner@partner.com",
+  "subject": "Contract Agreement",
+  "context": "Legal contract review",
+  "tone": "professional",
+  "temperature": 0.0,
+  "model": "gemini-1.5-flash"
+}
+
+### ============================================
+### 2. CACHE INVALIDATION ENDPOINT
+### ============================================
+
+### Test 6: Invalidate Cache (Manual Cache Cleanup)
+### First, generate an email to get the cache key
+### Then use the cache key from the response to invalidate
+
+DELETE http://localhost:8080/api/ai/cache/llm:a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6
+Content-Type: application/json
+
+###
+### Note: Replace the cache key above with an actual key from a previous response
+###
+
+### ============================================
+### 3. ANALYZE LOG ENDPOINT
+### ============================================
+
+### Test 7: Analyze Error Log
+POST http://localhost:8080/api/ai/analyze-log
+Content-Type: application/json
+
+{
+  "logContent": "2026-04-19 10:30:45 ERROR [com.ai.prompt.service.AIService] - NullPointerException in generateEmail method at line 45. Stack trace shows WebClient is null when attempting to make request to Gemini API."
+}
+
+### ============================================
+
+### Test 8: Analyze Database Connection Log
+POST http://localhost:8080/api/ai/analyze-log
+Content-Type: application/json
+
+{
+  "logContent": "2026-04-19 09:15:20 WARN [com.ai.prompt.config.RedisConfig] - Connection timeout to Redis server at localhost:6379. Attempting to reconnect... Failed after 3 retries. Cache operations will be disabled."
+}
+
+### ============================================
+
+### Test 9: Analyze Application Startup Log
+POST http://localhost:8080/api/ai/analyze-log
+Content-Type: application/json
+
+{
+  "logContent": "2026-04-19 08:00:00 ERROR [org.springframework.boot.Application] - Parameter 0 of constructor in com.ai.prompt.service.AIService required a bean of type 'org.springframework.web.reactive.function.client.WebClient$Builder' that could not be found."
+}
+
+### ============================================
+### 4. EXPLAIN CODE ENDPOINT
+### ============================================
+
+### Test 10: Explain Java 8 Stream API
+POST http://localhost:8080/api/ai/explain-code
+Content-Type: application/json
+
+{
+}
+
+### ============================================
+### NOTES FOR TESTING
+### ============================================
+
+###
+### Performance Expectations:
+### - Cache HIT (Test 2): ~4ms, fromCache: true
+### - Cache MISS (Test 1, 3, 5): ~2500ms, fromCache: false
+### - High Temperature (Test 4): ~2500ms, Will NOT be cached (temp > 0.3)
+### - Low Temperature (Test 5): ~2500ms, Will be cached (temp = 0.0)
+###
+
+###
+### Cache Key Format:
+### "llm:" + 64 hex characters (SHA-256 hash)
+### Example: llm:a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6...
+###
+
+###
+### Temperature Thresholds:
+### 0.0 - 0.3: CACHE ✅ (Deterministic)
+### 0.4 - 1.0: NO CACHE ❌ (Creative/Random)
+###
+
+###
+### How to Use This File:
+### 1. Open in IntelliJ IDEA / VS Code with REST Client extension
+### 2. Make sure Redis is running: redis-server
+### 3. Make sure Spring Boot app is running: ./mvnw spring-boot:run
+### 4. Click "Send Request" or use keyboard shortcut to execute each test
+### 5. View responses in the right panel
+###
+
+###
+### Expected Response Format:
+### {
+###   "generatedEmail": "Dear Boss,\n\nI am pleased to inform you...",
+###   "cacheKey": "llm:a1b2c3d4e5f6...",
+###   "fromCache": false,
+###   "processingTimeMs": 2050
+### }
+###
+
+###
+### Debugging Tips:
+### - Check processingTimeMs to verify cache hits (~4ms vs ~2500ms)
+### - Check fromCache flag (true = hit, false = miss)
+### - Check cacheKey to understand cache key generation
+### - Monitor console logs for "Cache HIT" or "Cache MISS" messages
+###
+
+

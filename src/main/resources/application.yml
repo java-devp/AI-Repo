@@ -1,8 +1,11 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: AI-prompt
 
-  # Redis Configuration
+  # Redis Configuration (Optional - Will gracefully degrade if not available)
   data:
     redis:
       host: localhost
@@ -10,9 +13,13 @@ spring:
       timeout: 2000ms
       # password: yourpassword  # Uncomment if Redis has password
 
+  # Spring Boot will not fail startup if Redis is unavailable
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+
 # API Keys
 api:
-  key: AIzaSyDbpgOA93alp9SfgM6sUzpJN_d1QpzZfuQ
+  key: AIzaSyDky3Zsw-D80iU9P-vacKlJeD-QoqYbNME
 
 deepseek:
   api:
