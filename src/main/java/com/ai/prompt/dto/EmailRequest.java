@@ -9,5 +9,5 @@ public class EmailRequest {
     private String context;
     private String tone; // e.g., "professional", "casual", "formal"
     private double temperature = 0.7; // Default temperature
-    private String model = "gemini-1.5-flash"; // Default model
+    private String model = "gemini-1.5-pro"; // Default model
 }
